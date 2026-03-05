@@ -1,66 +1,124 @@
-## Foundry
+# Solidity Libraries Demo
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+Simple demonstration of **library-based protocol architecture** in Solidity.
 
-Foundry consists of:
+The project shows how reusable guard logic can be separated from protocol state using **libraries**, while maintaining safe state transitions and testable behavior.
 
-- **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
-- **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
-- **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
-- **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+Built with **Foundry**.
 
-## Documentation
+---
 
-https://book.getfoundry.sh/
+## Overview
 
-## Usage
+This repository implements a minimal **ETH Vault** that supports:
 
-### Build
+- Deposits
+- Withdrawals
+- Balance validation via a reusable library guard
 
-```shell
-$ forge build
-```
+The goal is to demonstrate the architectural pattern:
 
-### Test
 
-```shell
-$ forge test
-```
+Contracts → protocol state
+Libraries → reusable logic
+Tests → state transition verification
 
-### Format
 
-```shell
-$ forge fmt
-```
+This separation improves **code reuse, readability, and auditability**.
 
-### Gas Snapshots
+---
 
-```shell
-$ forge snapshot
-```
+## Architecture
 
-### Anvil
+### BalanceLib
 
-```shell
-$ anvil
-```
+Reusable guard logic used by the protocol.
 
-### Deploy
+```solidity
+function requireBalance(uint256 available, uint256 required) internal pure
 
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
-```
+The function reverts with a custom error if a user attempts to withdraw more than their balance.
 
-### Cast
+Key properties:
 
-```shell
-$ cast <subcommand>
-```
+implemented as an internal Solidity library
 
-### Help
+uses custom errors for gas efficiency
 
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
-```
+reusable across multiple contracts
+
+Vault
+
+Protocol contract responsible for:
+
+holding ETH custody
+
+tracking user balances
+
+executing deposits and withdrawals
+
+State:
+
+mapping(address => uint256) public balances;
+
+Conceptual invariant:
+
+sum(balances) == address(vault).balance
+
+Withdrawals follow the Checks → Effects → Interactions pattern to prevent reentrancy.
+
+Testing
+
+Tests are written using Foundry.
+
+Covered scenarios:
+
+deposit increases user balance
+withdraw decreases user balance and transfers ETH
+withdraw above balance reverts with InsufficientBalance
+
+Run tests with:
+
+forge test -vv
+Project Structure
+src/
+  BalanceLib.sol
+  Vault.sol
+
+test/
+  Vault.t.sol
+Key Concepts Demonstrated
+
+Solidity libraries
+
+using for pattern
+
+custom errors
+
+protocol accounting vs EVM balance
+
+checks-effects-interactions
+
+Foundry testing workflow
+
+Build & Test
+forge build
+forge test
+forge fmt
+Why Libraries?
+
+Libraries allow protocol logic to be reused safely across contracts without duplicating code.
+
+Benefits:
+
+smaller attack surface
+
+easier audits
+
+consistent validation logic
+
+cleaner contract architecture
+
+License
+
+MIT 
