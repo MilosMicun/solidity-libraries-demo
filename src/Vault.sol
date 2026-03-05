@@ -8,6 +8,8 @@ contract Vault {
 
     error EthTransferFailed(address to, uint256 amount);
 
+    /// @dev Invariant:
+    /// sum(balances) == address(this).balance
     mapping(address => uint256) public balances;
 
     function deposit() external payable {
